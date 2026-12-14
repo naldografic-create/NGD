@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="naldo-blue">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0f19" />
+  <title>NGD — Naldo Grafic Design</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Barra superior -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo-badge">NG</div>
+      <div class="brand-text">
+        <h1>NGD</h1>
+        <span>Naldo Grafic Design</span>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <select id="themeSelect" aria-label="Tema de la aplicación" title="Cambiar tema">
+        <option value="naldo-blue">Azul Eléctrico</option>
+        <option value="metallic-orange">Naranja Metálico</option>
+        <option value="gold-pro">Oro Pro</option>
+        <option value="studio-light">Estudio Claro</option>
+      </select>
+      <label class="btn btn-primary btn-upload">
+        + Imagen
+        <input type="file" id="fileInput" accept="image/*" hidden />
+      </label>
+    </div>
+  </header>
+
+  <!-- Área del lienzo con Antes / Después -->
+  <main class="workspace">
+    <section class="canvas-section">
+      <div class="viewport-toolbar">
+        <div class="compare-modes">
+          <button class="chip active" data-compare="split">Antes / Después</button>
+          <button class="chip" data-compare="after">Resultado</button>
+          <button class="chip" data-compare="before">Original</button>
+        </div>
+        <div class="zoom-controls">
+          <button id="zoomOut" title="Alejar">−</button>
+          <span id="zoomLabel">100%</span>
+          <button id="zoomIn" title="Acercar">+</button>
+        </div>
+      </div>
+
+      <div id="canvasContainer" class="canvas-container bg-checker">
+        <div id="emptyState" class="empty-state">
+          <div class="empty-icon">🖼️</div>
+          <p>Toca <strong>+ Imagen</strong> para cargar tu diseño en el lienzo</p>
+          <small>Soporta PNG, JPG, WEBP • Exportación 300 DPI en cm reales</small>
+        </div>
+
+        <div id="stageWrapper" class="stage-wrapper hidden">
+          <canvas id="canvasAfter"></canvas>
+          <canvas id="canvasBefore"></canvas>
+          <div id="splitHandle" class="split-handle">
+            <div class="split-line"></div>
+            <div class="split-knob">⇄</div>
+          </div>
+          <span id="tagBefore" class="ba-tag tag-left">ANTES</span>
+          <span id="tagAfter" class="ba-tag tag-right">DESPUÉS</span>
+        </div>
+      </div>
+
+      <!-- Selector de color del lienzo (solo vista previa) -->
+      <div class="canvas-bg-bar">
+        <span class="mini-label">Lienzo:</span>
+        <button class="bg-dot checker active" data-bg="checker" title="Transparente"></button>
+        <button class="bg-dot" style="background:#000000" data-bg="#000000" title="Negro sólido"></button>
+        <button class="bg-dot" style="background:#808080" data-bg="#808080" title="Gris neutro"></button>
+        <button class="bg-dot" style="background:#ffffff" data-bg="#ffffff" title="Blanco"></button>
+        <button class="bg-dot" style="background:#00ff55" data-bg="#00ff55" title="Verde contraste"></button>
+        <button class="bg-dot" style="background:#e11d48" data-bg="#e11d48" title="Rojo contraste"></button>
+        <input type="color" id="customCanvasBg" value="#1e293b" title="Color de lienzo personalizado" />
+        <span id="imageMeta" class="image-meta">Sin imagen</span>
+      </div>
+    </section>
+
+    <!-- Panel de herramientas por pestañas -->
+    <section class="controls-panel">
+      <nav class="tabs">
+        <button class="tab active" data-tab="colors">Colores</button>
+        <button class="tab" data-tab="halftone">Semitono</button>
+        <button class="tab" data-tab="alpha">Transparencia</button>
+        <button class="tab" data-tab="export">Medidas y Descarga</button>
+      </nav>
+
+      <!-- TAB 1: ELIMINAR COLORES -->
+      <div class="tab-content active" id="tab-colors">
+        <div class="card">
+          <div class="card-header">
+            <h3>Paleta detectada en la imagen</h3>
+            <button id="clearRemovedColors" class="btn-link">Restaurar todos</button>
+          </div>
+          <p class="hint">Toca cualquier color de la paleta para eliminarlo del lienzo (puedes quitar varios a la vez).</p>
+          <div id="paletteGrid" class="palette-grid">
+            <span class="muted">Carga una imagen para extraer su paleta.</span>
+          </div>
+
+          <div class="row-actions">
+            <button id="eyedropperBtn" class="btn btn-secondary">🎯 Cuentagotas en lienzo</button>
+            <label class="color-add-btn">
+              <span>+ Color manual</span>
+              <input type="color" id="manualRemoveColor" value="#000000" />
+            </label>
+          </div>
+
+          <div id="removedList" class="removed-list"></div>
+
+          <div class="slider-group">
+            <div class="slider-head">
+              <label for="colorTolerance">Tolerancia de eliminación</label>
+              <strong id="colorToleranceVal">28</strong>
+            </div>
+            <input type="range" id="colorTolerance" min="1" max="100" value="28" />
+          </div>
+
+          <label class="switch-row">
+            <span>Suavizar bordes al quitar color</span>
+            <input type="checkbox" id="softColorEdge" />
+          </label>
+        </div>
+      </div>
+
+      <!-- TAB 2: SEMITONOS -->
+      <div class="tab-content" id="tab-halftone">
+        <div class="card">
+          <label class="switch-row highlight">
+            <span><strong>Activar Semitono (Halftone)</strong></span>
+            <input type="checkbox" id="halftoneEnabled" />
+          </label>
+
+          <div class="field-group">
+            <label for="halftoneMode">Modo de color de semitono</label>
+            <select id="halftoneMode">
+              <option value="multicolor">Multicolor (Todos los colores / Seleccionados)</option>
+              <option value="cmyk">Cuatricromía CMYK (4 ángulos)</option>
+              <option value="custom">Tinta de color personalizado</option>
+            </select>
+          </div>
+
+          <div id="customHalftoneColorRow" class="field-group hidden">
+            <label for="halftoneCustomColor">Color de la tinta del semitono</label>
+            <input type="color" id="halftoneCustomColor" value="#00aaff" />
+          </div>
+
+          <div id="halftonePaletteFilterWrap" class="field-group">
+            <div class="card-header">
+              <label>Colores con semitono activo</label>
+              <button id="selectAllHtColors" class="btn-link">Todos</button>
+            </div>
+            <p class="hint">Desmarca un color si deseas dejarlo sólido y aplicar trama solo a los demás.</p>
+            <div id="htPaletteGrid" class="palette-grid small"></div>
+          </div>
+
+          <div class="field-group">
+            <label for="halftoneShape">Forma de la trama</label>
+            <select id="halftoneShape">
+              <option value="circle">Círculo (Clásico DTF/Serigrafía)</option>
+              <option value="diamond">Diamante</option>
+              <option value="square">Cuadrado</option>
+              <option value="line">Línea</option>
+            </select>
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-head">
+              <label for="halftoneSize">Valor de trama (Tamaño / Espaciado)</label>
+              <strong id="halftoneSizeVal">10 px</strong>
+            </div>
+            <input type="range" id="halftoneSize" min="4" max="32" value="10" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-head">
+              <label for="halftoneScale">Intensidad / Grosor del punto</label>
+              <strong id="halftoneScaleVal">105%</strong>
+            </div>
+            <input type="range" id="halftoneScale" min="50" max="160" value="105" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-head">
+              <label for="halftoneAngle">Ángulo de trama</label>
+              <strong id="halftoneAngleVal">45°</strong>
+            </div>
+            <input type="range" id="halftoneAngle" min="0" max="90" value="45" />
+          </div>
+
+          <label class="switch-row">
+            <span>Modo prenda oscura (puntos en tonos claros)</span>
+            <input type="checkbox" id="halftoneDarkGarment" />
+          </label>
+        </div>
+      </div>
+
+      <!-- TAB 3: SEMITRANSPARENCIAS -->
+      <div class="tab-content" id="tab-alpha">
+        <div class="card">
+          <label class="switch-row highlight">
+            <span><strong>Eliminar Semitransparencias (DTF Pro)</strong></span>
+            <input type="checkbox" id="alphaCleanEnabled" />
+          </label>
+          <p class="hint">Convierte los píxeles semitransparentes en 100% sólidos o 100% transparentes para evitar bordes blancos o halos en impresión.</p>
+
+          <div class="slider-group">
+            <div class="slider-head">
+              <label for="alphaThreshold">Nivel de corte (Umbral Alfa)</label>
+              <strong id="alphaThresholdVal">128 (50%)</strong>
+            </div>
+            <input type="range" id="alphaThreshold" min="1" max="254" value="128" />
+          </div>
+
+          <div class="field-group">
+            <label for="alphaMode">Tipo de limpieza</label>
+            <select id="alphaMode">
+              <option value="hard">Corte Duro 0% / 100% (Recomendado DTF)</option>
+              <option value="gradual">Limpieza Gradual (Elimina halos suaves)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: MEDIDAS Y DESCARGA -->
+      <div class="tab-content" id="tab-export">
+        <div class="card">
+          <h3>Medidas de salida en centímetros</h3>
+          <div class="dim-grid">
+            <div class="field-group">
+              <label for="widthCm">Ancho (cm)</label>
+              <input type="number" id="widthCm" step="0.1" min="0.5" max="200" value="20.0" />
+            </div>
+            <div class="field-group">
+              <label for="heightCm">Alto (cm)</label>
+              <input type="number" id="heightCm" step="0.1" min="0.5" max="200" value="20.0" />
+            </div>
+            <div class="field-group">
+              <label for="exportDpi">Resolución</label>
+              <select id="exportDpi">
+                <option value="300" selected>300 DPI (Impresión)</option>
+                <option value="150">150 DPI (Rápido)</option>
+                <option value="72">72 DPI (Pantalla)</option>
+              </select>
+            </div>
+          </div>
+
+          <label class="switch-row">
+            <span>Mantener proporción original</span>
+            <input type="checkbox" id="lockRatio" checked />
+          </label>
+
+          <div class="px-summary" id="pxSummary">Salida: 2362 × 2362 px (300 DPI)</div>
+
+          <hr class="divider" />
+
+          <label class="switch-row highlight">
+            <span><strong>Descargar sin fondo (Transparente)</strong></span>
+            <input type="checkbox" id="exportTransparent" checked />
+          </label>
+          <p class="hint">Si lo desactivas, se exportará usando el color de lienzo seleccionado.</p>
+
+          <h3>Descargar archivo editable</h3>
+          <div class="export-grid">
+            <button class="btn-export" data-format="png">
+              <strong>PNG 300 DPI</strong>
+              <span>DTF / Sin fondo</span>
+            </button>
+            <button class="btn-export" data-format="psd">
+              <strong>PSD Real</strong>
+              <span>Adobe Photoshop</span>
+            </button>
+            <button class="btn-export" data-format="svg">
+              <strong>SVG Editable</strong>
+              <span>CorelDRAW / Illustrator</span>
+            </button>
+            <button class="btn-export" data-format="eps">
+              <strong>EPS Vector/Edit</strong>
+              <span>CorelDRAW / Illustrator</span>
+            </button>
+            <button class="btn-export" data-format="pdf">
+              <strong>PDF Impresión</strong>
+              <span>Corel / Ai / Imprenta</span>
+            </button>
+          </div>
+          <p class="hint small-note">CorelDRAW abre directamente los archivos <strong>SVG, EPS y PDF</strong> respetando los centímetros exactos y los puntos de semitono editables como vectores.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Indicador de procesamiento -->
+  <div id="loadingOverlay" class="loading-overlay hidden">
+    <div class="spinner"></div>
+    <p id="loadingText">Generando archivo en alta resolución...</p>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
